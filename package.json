@@ -9,7 +9,12 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "dotenv": "^18.0.10",
     "next": "16.5.3",
+    "nodemailer": "^11.1.0",
+    "pg": "^8.23.1",
+    "prisma": "^6.19.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -17,6 +22,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
-    "tailwindcss": "4.3.3"
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16"
   }
 }

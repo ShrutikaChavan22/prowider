@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProviderStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum LeadStatus {
+  ALLOCATED
+  PENDING
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  FAILED
+}
+
+model Service {
+  id        Int               @id @default(autoincrement())
+  name      String            @unique
+  providers ProviderService[]
+  leads     Lead[]
+  createdAt DateTime          @default(now())
+}
+
+model Provider {
+  id            Int               @id @default(autoincrement())
+  name          String
+  email         String            @unique
+  mobile        String?           @unique
+  status        ProviderStatus    @default(ACTIVE)
+  monthlyQuota  Int               @default(10)
+  receivedCount Int               @default(0)
+  services      ProviderService[]
+  allocations   LeadAllocation[]
+  subscriptions Subscription[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  quotaMonth    DateTime          @default(now())
+  notifications Notification[]
+}
+
+model ProviderService {
+  id         Int      @id @default(autoincrement())
+  providerId Int
+  serviceId  Int
+  provider   Provider @relation(fields: [providerId], references: [id])
+  service    Service  @relation(fields: [serviceId], references: [id])
+
+  @@unique([providerId, serviceId])
+}
+
+model Lead {
+  id            Int              @id @default(autoincrement())
+  customerName  String
+  mobile        String
+  city          String
+  description   String
+  serviceId     Int
+  service       Service          @relation(fields: [serviceId], references: [id])
+  status        LeadStatus       @default(PENDING)
+  pendingReason String?
+  allocations   LeadAllocation[]
+  createdAt     DateTime         @default(now())
+  notifications Notification[]
+
+  @@unique([mobile, serviceId])
+}
+
+model LeadAllocation {
+  id         Int      @id @default(autoincrement())
+  leadId     Int
+  providerId Int
+  lead       Lead     @relation(fields: [leadId], references: [id])
+  provider   Provider @relation(fields: [providerId], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@unique([leadId, providerId])
+}
+
+model Subscription {
+  id         Int                @id @default(autoincrement())
+  providerId Int
+  provider   Provider           @relation(fields: [providerId], references: [id])
+  status     SubscriptionStatus @default(PENDING)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+}
+
+model PaymentEvent {
+  id         Int      @id @default(autoincrement())
+  eventId    String   @unique
+  providerId Int
+  status     String
+  payload    Json?
+  createdAt  DateTime @default(now())
+}
+
+model RotationState {
+  id        Int      @id @default(autoincrement())
+  serviceId Int      @unique
+  nextIndex Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model Notification {
+  id            Int                @id @default(autoincrement())
+  leadId        Int
+  providerId    Int
+  status        NotificationStatus @default(PENDING)
+  attempts      Int                @default(0)
+  lastError     String?
+  sentAt        DateTime?
+  nextAttemptAt DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  lead     Lead     @relation(fields: [leadId], references: [id])
+  provider Provider @relation(fields: [providerId], references: [id])
+
+  @@unique([leadId, providerId])
+  @@index([status, nextAttemptAt])
+}
